@@ -19,6 +19,7 @@ export interface SystemApp {
   name: string
   componentName: string
   icon: string
+  iconSymbol?: string
   roles?: number[]
   iconSrc?: string
 }
@@ -46,6 +47,13 @@ export const systemApps: SystemApp[] = [
     name: 'Docker',
     componentName: 'DockerManage',
     icon: 'tabler-brand-docker',
+    roles: [1],
+  },
+  {
+    name: '米家',
+    componentName: 'MiHome',
+    icon: 'mdi:home-automation',
+    iconSymbol: 'mihome',
     roles: [1],
   },
   {

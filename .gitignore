@@ -36,6 +36,7 @@ service_node
 
 bindata.go
 service/assets/bindata.go
+service/target
 service/conf
 service/lang
 service/database

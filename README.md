@@ -48,6 +48,7 @@ A server, NAS navigation panel, Homepage, Browser homepage.
 - 🍻 Simple usage without the need to connect to an external database
 - 🍾 Rich icon styles for free combination, supports [Iconify icon library](https://icon-sets.iconify.design/)
 - 🚁 Supports opening small windows in the webpage (some third-party websites may block this feature)
+- 🏠 支持米家（Mi Home）云端设备接入：扫码登录、真实设备图标、温湿度/功率/日用电量展示与多键开关控制
 
 ## 🖼️ Preview Screenshots
 
@@ -68,6 +69,20 @@ A server, NAS navigation panel, Homepage, Browser homepage.
 
 ## 🐳 Deployment tutorial
 [Deployment Tutorial](https://doc.sun-panel.top/usage/quick_deploy.html)
+
+## 🏠 米家（Mi Home）设备接入
+
+在「系统应用 → 米家」中使用米家 App 扫码登录后，即可在首页添加并控制米家设备。
+
+- 支持米家账号扫码登录、凭证自动续期与退出登录（凭证仅保存在本机 `service/target/conf/mijia_auth.json`）
+- 首页新增「米家设备」卡片：自动获取设备真实产品图标、房间与在线状态，旧卡片会使用通用图标自动替换为真实图标
+- 按设备类型展示关键读数：温湿度计显示温度/湿度；插座显示功率与今日用电量；空调显示温度/湿度；PM2.5、CO2 传感器显示对应数值
+- 开关类设备可直接在卡片上控制；多键开关以 2×2 开关矩阵展示每一路
+- 详情弹窗按 MIoT 服务分组，自动生成开关、档位、滑块等控件，并支持设备动作
+- 开关状态采用乐观更新 + 快速回读，指令下发后保持转圈，确认成功后收圈，失败或超时才退回原状态
+- 日用电量来自米家云端「电量统计」，与米家 App 同源；温度/湿度只读取环境服务，避免把插座机身温度当成室温
+
+> 米家接口为非公开接口，官方调整时可能导致登录或控制失效。请妥善保管账号凭证，不要将 `service/target/conf/mijia_auth.json` 提交到公开仓库。
 
 ## 🍵 Donate
 

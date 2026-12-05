@@ -28,6 +28,7 @@ export enum PanelCardType {
   Normal = 1, // 标准卡片
   Docker = 2, // docker
   BuiltInApp = 3, // 内置应用
+  MiHome = 4, // 米家设备
 
 }
 

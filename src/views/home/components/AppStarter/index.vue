@@ -176,7 +176,7 @@ onUnmounted(() => {
                         :style="{ color: componentName === item.componentName ? 'var(--n-color-target)' : '' }"
                       >
                         <div class="text-lg">
-                          <SvgIcon :icon="item.icon" />
+                          <SvgIcon :icon="item.iconSymbol || item.icon" />
                         </div>
                         <span class="ml-2">{{ item.name }}</span>
                       </div>

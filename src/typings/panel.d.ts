@@ -147,6 +147,17 @@ declare namespace Panel.ItemCardExpandParam {
         showBadgeStatus?: DockerContainerInfoState[]
     }
 
+    // 米家设备卡片
+    interface MiHome {
+        mijiaDid: string
+        mijiaName: string
+        mijiaRoom: string
+        mijiaModel: string
+        mijiaSpecType: string
+        powerSiid: number
+        powerPiid: number
+    }
+
     // // 网络模式切换按钮
     // interface SwitchNetMode {
     //     wanIcon: ItemIcon

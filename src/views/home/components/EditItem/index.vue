@@ -10,6 +10,7 @@ import {
 import NormalCard from './itemCards/Normal.vue'
 import SystemAppCard from './itemCards/BuiltInApp.vue'
 import DockerCard from './itemCards/Docker.vue'
+import MiHomeCardForm from './itemCards/MiHome.vue'
 
 import { ItemCards } from '@/views/home/components'
 import { deletes, edit } from '@/api/panel/itemIcon'
@@ -91,6 +92,10 @@ function getOptionsCardType() {
     {
       label: t('iconItem.builtInApp'),
       value: PanelCardType.BuiltInApp,
+    },
+    {
+      label: '米家设备',
+      value: PanelCardType.MiHome,
     },
     // {
     //   label: t('iconItem.iframeCard'),
@@ -325,6 +330,9 @@ function handleResetRules() {
         </template>
         <template v-if="model.cardType === PanelCardType.BuiltInApp">
           <SystemAppCard v-model:itemInfo="model" v-model:rules="rules" />
+        </template>
+        <template v-if="model.cardType === PanelCardType.MiHome">
+          <MiHomeCardForm v-model:itemInfo="model" v-model:rules="rules" />
         </template>
 
         <!-- <NDivider class="!my-2" /> -->

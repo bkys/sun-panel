@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import NormalCard from './NormalCard.vue'
 import BuiltInApp from './BuiltInApp.vue'
 import DockerCard from './DockerCard.vue'
+import MiHomeCard from './MiHomeCard.vue'
 
 import { PanelCardType } from '@/enums'
 import type { PanelPanelConfigStyleEnum } from '@/enums'
@@ -79,6 +80,21 @@ function editItem() {
       <DockerCard
         :sort-status="sortStatus"
         :card-type-style="cardStyle"
+        :background-color="backgroundColor"
+        :icon-text-icon-hide-title="iconTextIconHideTitle || false"
+        :icon-text-color="iconTextColor"
+        :icon-text-info-hide-description="iconTextInfoHideDescription || false"
+        :icon-text="cardInfo?.title"
+        :item-info="cardInfo"
+        :card-style="cardStyle"
+        @delete="deleteItem"
+        @edit="editItem"
+      />
+    </template>
+    <!-- 米家设备 -->
+    <template v-else-if="cardInfo.cardType === PanelCardType.MiHome">
+      <MiHomeCard
+        :sort-status="sortStatus"
         :background-color="backgroundColor"
         :icon-text-icon-hide-title="iconTextIconHideTitle || false"
         :icon-text-color="iconTextColor"
