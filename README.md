@@ -36,7 +36,7 @@ A server, NAS navigation panel, Homepage, Browser homepage.
 > In order to maintain the livelihood, the author added some [`PRO`](https://pro.sun-panel.top) function, so the project temporarily entered a closed source state.; At present, the latest version of the open source is `v1.3.0`, [Please see the latest version of closed source](https://github.com/hslr-s/sun-panel/releases).; When the modular technology is developed, the separation of the PRO and the programs will be opened again, and the closed source will have no effect on ordinary users.; Let's look forward to open source again, and at the same time, we are welcome to supervise and review the security of the program.
 
 
-## 😎 Features
+## 😎😃🛡️ Features
 
 - 🍉 Clean interface, powerful functionality, low resource consumption
 - 🍊 Easy to use, visual operation, zero-code usage
