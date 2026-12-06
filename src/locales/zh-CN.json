@@ -406,6 +406,8 @@
     "openMethod": "打开方式",
     "openPageAndStartContainer": "打开页面前启动容器",
     "popupWindowOpen": "独立小窗打开",
+    "popupWidthPercent": "宽度比例（占主窗口 %）",
+    "popupHeightPercent": "高度比例（占主窗口 %）",
     "ordinaryIcon": "普通图标",
     "preview": "效果预览(仅供参考)",
     "previewTransparentCanvas": "画布透明",

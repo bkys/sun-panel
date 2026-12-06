@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   NFlex, NFormItem, NGrid, NGridItem,
-  NInput, NSelect,
+  NInput, NInputNumber, NSelect,
 } from 'naive-ui'
 import type { FormRules } from 'naive-ui'
 import IconEditor from '../IconEditor.vue'
@@ -44,6 +44,29 @@ const options = [
   },
 ]
 
+// 独立小窗尺寸比例（占主窗口的百分比），默认 60%
+function ensurePopupExpand() {
+  if (!model.value.expandParam || typeof model.value.expandParam !== 'object')
+    model.value.expandParam = {}
+  if (!model.value.expandParam.Normal || typeof model.value.expandParam.Normal !== 'object')
+    model.value.expandParam.Normal = {}
+  return model.value.expandParam.Normal
+}
+
+const popupWidthPercent = computed({
+  get: () => model.value.expandParam?.Normal?.popupWidthPercent ?? 60,
+  set: (v: number | null) => {
+    ensurePopupExpand().popupWidthPercent = v ?? 60
+  },
+})
+
+const popupHeightPercent = computed({
+  get: () => model.value.expandParam?.Normal?.popupHeightPercent ?? 60,
+  set: (v: number | null) => {
+    ensurePopupExpand().popupHeightPercent = v ?? 60
+  },
+})
+
 const rulesExtends: FormRules = {
   url: [
     {
@@ -55,9 +78,9 @@ const rulesExtends: FormRules = {
   ],
 }
 
-watch(model.value, () => {
-  emit('update:itemInfo', model.value)
-})
+watch(model, (val) => {
+  emit('update:itemInfo', val)
+}, { deep: true })
 
 watch(
   () => props.rules,
@@ -176,5 +199,28 @@ watch(
       </template>
       <NSelect v-model:value="model.openMethod" :options="options" />
     </NFormItem>
+
+    <NGrid v-if="model.openMethod === 4" cols="2" :x-gap="10">
+      <NGridItem span="2 500:1">
+        <NFormItem path="popupWidthPercent">
+          <template #label>
+            <span class="font-bold">
+              {{ $t('iconItem.popupWidthPercent') }}
+            </span>
+          </template>
+          <NInputNumber v-model:value="popupWidthPercent" class="w-full" :min="20" :max="95" :step="5" />
+        </NFormItem>
+      </NGridItem>
+      <NGridItem span="2 500:1">
+        <NFormItem path="popupHeightPercent">
+          <template #label>
+            <span class="font-bold">
+              {{ $t('iconItem.popupHeightPercent') }}
+            </span>
+          </template>
+          <NInputNumber v-model:value="popupHeightPercent" class="w-full" :min="20" :max="95" :step="5" />
+        </NFormItem>
+      </NGridItem>
+    </NGrid>
   </div>
 </template>

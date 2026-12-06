@@ -406,6 +406,8 @@
     "openMethod": "Open method",
     "openPageAndStartContainer": "Start the container before opening the page",
     "popupWindowOpen": "Open in popup window",
+    "popupWidthPercent": "Width ratio (% of main window)",
+    "popupHeightPercent": "Height ratio (% of main window)",
     "ordinaryIcon": "Normal icon",
     "preview": "Effect preview (for reference only)",
     "previewTransparentCanvas": "Canvas transparent",

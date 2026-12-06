@@ -50,11 +50,14 @@ const dropdownShow = ref(false)
 // }
 
 function createPopupWindow(title?: string, description?: string) {
-  // 按主窗口尺寸等比缩小，并相对主窗口居中
+  // 按主窗口尺寸等比缩小，并相对主窗口居中；比例可在项目编辑中配置，默认 60%
   const mainWidth = window.outerWidth || window.screen.availWidth
   const mainHeight = window.outerHeight || window.screen.availHeight
-  const width = Math.round(Math.min(960, Math.max(500, mainWidth * 0.6)))
-  const height = Math.round(Math.min(760, Math.max(400, mainHeight * 0.72)))
+  const expand = props.itemInfo?.expandParam?.Normal || {}
+  const widthPercent = Math.min(95, Math.max(20, Number(expand.popupWidthPercent) || 60))
+  const heightPercent = Math.min(95, Math.max(20, Number(expand.popupHeightPercent) || 60))
+  const width = Math.round(Math.max(320, Math.min(window.screen.availWidth - 20, mainWidth * widthPercent / 100)))
+  const height = Math.round(Math.max(240, Math.min(window.screen.availHeight - 20, mainHeight * heightPercent / 100)))
   const mainLeft = window.screenX ?? window.screenLeft ?? 0
   const mainTop = window.screenY ?? window.screenTop ?? 0
   const left = Math.round(Math.min(
