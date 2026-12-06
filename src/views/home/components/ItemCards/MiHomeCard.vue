@@ -76,10 +76,6 @@ const metricProps = ref<MiHomeSpecProperty[]>([])
 const dailyEnergyKwh = ref<number | null>(null)
 const switchChannels = ref<SwitchChannel[]>([])
 const switchStates = ref<Record<string, boolean>>({})
-const switchLoading = ref<Record<string, boolean>>({})
-const serverStates = ref<Record<string, boolean>>({})
-// 已下发但云端尚未确认的开关指令：确认前保持乐观状态和转圈，避免轮询把按钮闪回旧状态
-const pendingCommands = new Map<string, { expected: boolean; timer: number }>()
 
 const did = computed(() => String(props.itemInfo?.expandParam?.mijiaDid || ''))
 const specType = computed(() => String(props.itemInfo?.expandParam?.mijiaSpecType || ''))
@@ -138,6 +134,14 @@ const resolvedTextColor = computed(() => {
 
 const primaryMetric = computed(() => metrics.value[0]?.text || '')
 const primaryChannel = computed(() => (switchChannels.value.length === 1 ? switchChannels.value[0] : null))
+const isPrimaryOn = computed(() => !!primaryChannel.value && !!switchStates.value[primaryChannel.value.key])
+const isPrimaryKnown = computed(() => {
+  return !!primaryChannel.value && controlValues.value[primaryChannel.value.key] !== undefined
+})
+
+function channelKnown(key: string) {
+  return controlValues.value[key] !== undefined
+}
 const canControl = computed(() => !props.sortStatus && authStore.visitMode === VisitMode.VISIT_MODE_LOGIN)
 const showSingleSwitch = computed(() => canControl.value && switchChannels.value.length === 1)
 const showChannelBar = computed(() => canControl.value && switchChannels.value.length > 1)
@@ -342,44 +346,11 @@ function asBool(v: any): boolean {
   return v === true || v === 1 || v === '1'
 }
 
-function setChannelLoading(key: string, loading: boolean) {
-  const next = { ...switchLoading.value }
-  if (loading)
-    next[key] = true
-  else
-    delete next[key]
-  switchLoading.value = next
-}
-
-function clearPending(key: string, resolved?: boolean) {
-  const item = pendingCommands.get(key)
-  if (item) {
-    clearTimeout(item.timer)
-    pendingCommands.delete(key)
-  }
-  setChannelLoading(key, false)
-  if (typeof resolved === 'boolean')
-    switchStates.value = { ...switchStates.value, [key]: resolved }
-}
-
 function syncSwitchStates() {
   const next: Record<string, boolean> = {}
-  for (const channel of switchChannels.value) {
-    // 有未确认指令时保留乐观状态，轮询结果先不覆盖
-    if (pendingCommands.has(channel.key)) {
-      next[channel.key] = !!switchStates.value[channel.key]
-      continue
-    }
-    next[channel.key] = asBool(controlValues.value[channel.key])
-  }
-  switchStates.value = next
-}
-
-function syncServerStates() {
-  const next = { ...serverStates.value }
   for (const channel of switchChannels.value)
     next[channel.key] = asBool(controlValues.value[channel.key])
-  serverStates.value = next
+  switchStates.value = next
 }
 
 // 多键开关：规格里 switch 服务下的所有 on 属性各占一路
@@ -423,39 +394,6 @@ function buildChannels() {
   syncSwitchStates()
 }
 
-async function toggleChannel(channel: SwitchChannel, value: boolean) {
-  if (switchLoading.value[channel.key])
-    return
-  const previous = !!switchStates.value[channel.key]
-  switchStates.value = { ...switchStates.value, [channel.key]: value }
-  controlValues.value[channel.key] = value
-  setChannelLoading(channel.key, true)
-
-  // 下发后一直转圈，等云端回读到目标状态再收圈；超时未成功才退回原状态
-  const timer = window.setTimeout(() => {
-    const fallback = serverStates.value[channel.key]
-    clearPending(channel.key, typeof fallback === 'boolean' ? fallback : previous)
-    pollOnce()
-  }, 5000)
-  pendingCommands.set(channel.key, { expected: value, timer })
-
-  try {
-    await setProp({ did: did.value, siid: channel.siid, piid: channel.piid, value })
-    ms.success('指令已发送')
-    scheduleConfirm()
-  }
-  catch (error: any) {
-    clearPending(channel.key, previous)
-    controlValues.value[channel.key] = previous
-    ms.error(errMsg(error))
-  }
-}
-
-function handlePrimaryToggle(value: boolean) {
-  if (primaryChannel.value)
-    toggleChannel(primaryChannel.value, value)
-}
-
 async function loadDetail() {
   if (!did.value)
     return
@@ -469,7 +407,6 @@ async function loadDetail() {
     if (data.icon)
       remoteArtwork.value = data.icon
     buildChannels()
-    syncServerStates()
     buildMetrics()
   }
   catch (error: any) {
@@ -519,18 +456,8 @@ async function pollOnce() {
       if (!(full in data.values))
         continue
       const id = `${key.siid}:${key.piid}`
-      const raw = data.values[full]
-      controlValues.value[id] = raw
+      controlValues.value[id] = data.values[full]
       changed = true
-
-      const current = asBool(raw)
-      serverStates.value = { ...serverStates.value, [id]: current }
-      const pending = pendingCommands.get(id)
-      if (pending) {
-        // 还没回读到目标值时继续转圈，等下一次轮询
-        if (current === pending.expected)
-          clearPending(id, current)
-      }
     }
     if (changed) {
       syncSwitchStates()
@@ -598,8 +525,6 @@ function stopPolling() {
     clearTimeout(retryTimer)
     retryTimer = undefined
   }
-  pendingCommands.forEach(item => clearTimeout(item.timer))
-  pendingCommands.clear()
   clearConfirmTimers()
 }
 
@@ -610,7 +535,6 @@ function setup() {
   dailyEnergyKwh.value = null
   switchChannels.value = []
   switchStates.value = {}
-  switchLoading.value = {}
   remoteArtwork.value = ''
 
   if (!did.value || authStore.visitMode !== VisitMode.VISIT_MODE_LOGIN)
@@ -769,25 +693,24 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div v-if="showSingleSwitch" class="mi-info-power" @click.stop>
-            <NSwitch
-              :value="primaryChannel ? !!switchStates[primaryChannel.key] : false"
-              :loading="primaryChannel ? !!switchLoading[primaryChannel.key] : false"
-              size="small" @update:value="handlePrimaryToggle"
-            />
+          <div v-if="showSingleSwitch" class="mi-info-power">
+            <span
+              class="mi-state-pill"
+              :class="{ 'is-on': isPrimaryOn && isPrimaryKnown, 'is-unknown': !isPrimaryKnown }"
+            >
+              {{ isPrimaryKnown ? (isPrimaryOn ? '开' : '关') : '—' }}
+            </span>
           </div>
 
           <div v-else-if="showChannelBar" class="mi-info-switches">
-            <div
-              v-for="channel in switchChannels" :key="channel.key" class="mi-mini-channel"
-              :title="channel.label" @click.stop
+            <span
+              v-for="channel in switchChannels" :key="channel.key"
+              class="mi-state-chip"
+              :class="{ 'is-on': !!switchStates[channel.key], 'is-unknown': !channelKnown(channel.key) }"
+              :title="channelKnown(channel.key) ? `${channel.label}：${switchStates[channel.key] ? '开' : '关'}` : `${channel.label}：状态未知`"
             >
-              <span class="mi-mini-index">{{ channel.short }}</span>
-              <NSwitch
-                :value="!!switchStates[channel.key]" :loading="!!switchLoading[channel.key]" size="small"
-                @update:value="(v: boolean) => toggleChannel(channel, v)"
-              />
-            </div>
+              <i class="mi-state-dot" />{{ channel.short }}
+            </span>
           </div>
         </div>
       </template>
@@ -801,11 +724,20 @@ onUnmounted(() => {
             {{ primaryMetric }}
           </div>
 
-          <div v-if="showSingleSwitch" class="mi-small-power" @click.stop>
-            <NSwitch
-              :value="primaryChannel ? !!switchStates[primaryChannel.key] : false"
-              :loading="primaryChannel ? !!switchLoading[primaryChannel.key] : false"
-              size="small" @update:value="handlePrimaryToggle"
+          <div v-if="showSingleSwitch" class="mi-small-power">
+            <span
+              class="mi-state-pill"
+              :class="{ 'is-on': isPrimaryOn && isPrimaryKnown, 'is-unknown': !isPrimaryKnown }"
+            >
+              {{ isPrimaryKnown ? (isPrimaryOn ? '开' : '关') : '—' }}
+            </span>
+          </div>
+          <div v-else-if="showChannelBar" class="mi-small-states">
+            <i
+              v-for="channel in switchChannels" :key="channel.key"
+              class="mi-state-dot"
+              :class="{ 'is-on': !!switchStates[channel.key], 'is-unknown': !channelKnown(channel.key) }"
+              :title="channelKnown(channel.key) ? `${channel.label}：${switchStates[channel.key] ? '开' : '关'}` : `${channel.label}：状态未知`"
             />
           </div>
         </div>
@@ -999,13 +931,13 @@ onUnmounted(() => {
 
 .mi-info-power {
   position: absolute;
-  top: 9px;
+  top: 8px;
   right: 12px;
 }
 
 .mi-info-switches {
   position: absolute;
-  top: 9px;
+  top: 8px;
   right: 12px;
   display: grid;
   grid-template-columns: repeat(2, auto);
@@ -1013,16 +945,62 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.mi-mini-channel {
-  display: flex;
+.mi-state-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  min-width: 30px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(156, 163, 175, 1);
+  background: rgba(128, 128, 128, 0.18);
 }
 
-.mi-mini-index {
-  font-size: 9px;
+.mi-state-pill.is-on {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.16);
+}
+
+.mi-state-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 10px;
   line-height: 1;
-  opacity: 0.6;
+  color: rgba(156, 163, 175, 1);
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.mi-state-chip.is-on {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.mi-state-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.mi-state-dot.is-on,
+.mi-state-chip.is-on .mi-state-dot {
+  background: #22c55e;
+}
+
+.mi-state-pill.is-unknown,
+.mi-state-chip.is-unknown,
+.mi-state-dot.is-unknown {
+  opacity: 0.45;
 }
 
 .mi-small {
@@ -1057,10 +1035,17 @@ onUnmounted(() => {
 
 .mi-small-power {
   position: absolute;
-  top: 1px;
-  right: 1px;
-  transform: scale(0.82);
-  transform-origin: top right;
+  top: 2px;
+  right: 2px;
+}
+
+.mi-small-states {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 3px;
 }
 
 .mi-detail-title {

@@ -405,6 +405,7 @@
     "onlyNameTip": "英文标识，可用作OpenAPI，对应字段：\"onlyName\"；也可配合自定义js、css、页脚进行美化卡片",
     "openMethod": "打开方式",
     "openPageAndStartContainer": "打开页面前启动容器",
+    "popupWindowOpen": "独立小窗打开",
     "ordinaryIcon": "普通图标",
     "preview": "效果预览(仅供参考)",
     "previewTransparentCanvas": "画布透明",

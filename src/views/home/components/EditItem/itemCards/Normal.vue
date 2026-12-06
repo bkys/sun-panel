@@ -38,6 +38,10 @@ const options = [
     label: t('iconItem.currentPageLayerOpen'),
     value: 3,
   },
+  {
+    label: t('iconItem.popupWindowOpen'),
+    value: 4,
+  },
 ]
 
 const rulesExtends: FormRules = {

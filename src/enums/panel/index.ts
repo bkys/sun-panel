@@ -21,6 +21,7 @@ export enum PanelItemOpenMethodEnum {
   'currentTab' = 1,
   'newTab' = 2,
   'modal' = 3,
+  'popup' = 4,
 }
 
 // 卡片类型

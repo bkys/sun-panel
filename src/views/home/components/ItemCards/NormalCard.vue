@@ -6,7 +6,7 @@ import StandardIcon from './common/StandardIcon.vue'
 import { getItemUrl } from './common'
 import type { PanelPanelConfigStyleEnum } from '@/enums'
 import { t } from '@/locales'
-import { PanelStateNetworkModeEnum } from '@/enums'
+import { PanelItemOpenMethodEnum, PanelStateNetworkModeEnum } from '@/enums'
 import { useAuthStore, usePanelState } from '@/store'
 import { IframeLayer } from '@/components/common'
 
@@ -49,7 +49,40 @@ const dropdownShow = ref(false)
 //   return (0.299 * r + 0.587 * g + 0.114 * b) / 255
 // }
 
-function openPage(openMethod: number, url: string, title?: string) {
+function createPopupWindow(title?: string, description?: string) {
+  // 按主窗口尺寸等比缩小，并相对主窗口居中
+  const mainWidth = window.outerWidth || window.screen.availWidth
+  const mainHeight = window.outerHeight || window.screen.availHeight
+  const width = Math.round(Math.min(960, Math.max(500, mainWidth * 0.6)))
+  const height = Math.round(Math.min(760, Math.max(400, mainHeight * 0.72)))
+  const mainLeft = window.screenX ?? window.screenLeft ?? 0
+  const mainTop = window.screenY ?? window.screenTop ?? 0
+  const left = Math.round(Math.min(
+    Math.max(0, window.screen.availWidth - width),
+    Math.max(0, mainLeft + (mainWidth - width) / 2),
+  ))
+  const top = Math.round(Math.min(
+    Math.max(0, window.screen.availHeight - height),
+    Math.max(0, mainTop + (mainHeight - height) / 2),
+  ))
+  const win = window.open(
+    'about:blank',
+    `sunpanel-popup-${title || 'app'}`,
+    `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`,
+  )
+  // 原生窗口标题栏由浏览器控制：先写入“标题 - 描述”，目标页面加载后可能会被其自身标题覆盖
+  if (win) {
+    try {
+      win.document.title = description ? `${title || ''} - ${description}` : (title || '')
+    }
+    catch {
+      // 跨域时无法设置，忽略
+    }
+  }
+  return win
+}
+
+function openPage(openMethod: number, url: string, title?: string, popupWindow?: Window | null, description?: string) {
   switch (openMethod) {
     case 1:
       if (window.self !== window.top)
@@ -66,6 +99,16 @@ function openPage(openMethod: number, url: string, title?: string) {
       windowTitle.value = title || url
       windowIframeIsLoad.value = true
       break
+    case 4: {
+      // 独立小窗：顶层浏览器窗口，适用于禁止 iframe 嵌入的站点（如飞牛应用）
+      // 优先复用点击时同步预先打开的窗口，避免异步解析地址后被浏览器拦截
+      const win = popupWindow ?? createPopupWindow(title, description)
+      if (win) {
+        win.location.href = url
+        win.focus()
+      }
+      break
+    }
 
     default:
       break
@@ -83,9 +126,14 @@ async function handleItemClick() {
     return
   }
 
+  // 独立小窗必须在点击的同步阶段先开窗，否则等异步解析完内外网地址后弹窗会被浏览器拦截
+  const popupWindow = props.itemInfo.openMethod === PanelItemOpenMethodEnum.popup
+    ? createPopupWindow(props.itemInfo.title, props.itemInfo.description)
+    : null
+
   const jumpUrl = await getItemUrl(props.itemInfo, panelState.panelConfig.netModeChangeAutoMaxPingMs)
 
-  openPage(props.itemInfo.openMethod, jumpUrl, props.itemInfo?.title)
+  openPage(props.itemInfo.openMethod, jumpUrl, props.itemInfo?.title, popupWindow, props.itemInfo?.description)
 }
 
 // 右键

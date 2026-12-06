@@ -48,7 +48,8 @@ A server, NAS navigation panel, Homepage, Browser homepage.
 - 🍻 Simple usage without the need to connect to an external database
 - 🍾 Rich icon styles for free combination, supports [Iconify icon library](https://icon-sets.iconify.design/)
 - 🚁 Supports opening small windows in the webpage (some third-party websites may block this feature)
-- 🏠 支持米家（Mi Home）云端设备接入：扫码登录、真实设备图标、温湿度/功率/日用电量展示与多键开关控制
+- 🪟 Supports opening items in an independent popup window, sized relative to the main window, for apps that refuse to be embedded (e.g. fnOS apps)
+- 🏠 支持米家（Mi Home）云端设备接入：扫码登录、真实设备图标、温湿度/功率/日用电量展示与多键状态显示
 
 ## 🖼️ Preview Screenshots
 
@@ -77,12 +78,20 @@ A server, NAS navigation panel, Homepage, Browser homepage.
 - 支持米家账号扫码登录、凭证自动续期与退出登录（凭证仅保存在本机 `service/target/conf/mijia_auth.json`）
 - 首页新增「米家设备」卡片：自动获取设备真实产品图标、房间与在线状态，旧卡片会使用通用图标自动替换为真实图标
 - 按设备类型展示关键读数：温湿度计显示温度/湿度；插座显示功率与今日用电量；空调显示温度/湿度；PM2.5、CO2 传感器显示对应数值
-- 开关类设备可直接在卡片上控制；多键开关以 2×2 开关矩阵展示每一路
+- 卡片上的开关改为只读状态显示（防止误触）：单开关显示“开/关”状态胶囊，多键开关以编号状态灯展示每一路，未回读到状态时显示为未知
+- 设备控制统一在详情弹窗内进行；多键开关按路展示，状态采用乐观更新与快速回读
 - 详情弹窗按 MIoT 服务分组，自动生成开关、档位、滑块等控件，并支持设备动作
-- 开关状态采用乐观更新 + 快速回读，指令下发后保持转圈，确认成功后收圈，失败或超时才退回原状态
 - 日用电量来自米家云端「电量统计」，与米家 App 同源；温度/湿度只读取环境服务，避免把插座机身温度当成室温
 
 > 米家接口为非公开接口，官方调整时可能导致登录或控制失效。请妥善保管账号凭证，不要将 `service/target/conf/mijia_auth.json` 提交到公开仓库。
+
+## 🪟 独立小窗打开方式
+
+在「修改项目 → 打开方式」中选择「独立小窗打开」，点击卡片时会按主窗口尺寸弹出独立的浏览器小窗，适合飞牛 fnOS 等禁止 iframe 嵌入的应用。
+
+- 窗口大小按主窗口比例自动计算并居中，避免占满屏幕
+- 目标站点会覆盖窗口标题；原生窗口的标题栏与圆角由浏览器/操作系统控制
+- 首次点击如被浏览器拦截，请在地址栏允许 Sun-Panel 打开弹窗
 
 ## 🍵 Donate
 

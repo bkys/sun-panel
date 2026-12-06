@@ -405,6 +405,7 @@
     "onlyNameTip": "English only name, Can be used as OpenAPI, corresponding field: \"onlyName\"; it can also beautify cards with custom js, css, and footers",
     "openMethod": "Open method",
     "openPageAndStartContainer": "Start the container before opening the page",
+    "popupWindowOpen": "Open in popup window",
     "ordinaryIcon": "Normal icon",
     "preview": "Effect preview (for reference only)",
     "previewTransparentCanvas": "Canvas transparent",
