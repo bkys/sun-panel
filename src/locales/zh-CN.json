@@ -408,6 +408,8 @@
     "popupWindowOpen": "独立小窗打开",
     "popupWidthPercent": "宽度比例（占主窗口 %）",
     "popupHeightPercent": "高度比例（占主窗口 %）",
+    "isFnosApp": "是否为飞牛内部应用",
+    "isFnosAppTip": "选择“是”后，打开时自动转换为飞牛 appview 地址",
     "ordinaryIcon": "普通图标",
     "preview": "效果预览(仅供参考)",
     "previewTransparentCanvas": "画布透明",

@@ -85,6 +85,28 @@ function createPopupWindow(title?: string, description?: string) {
   return win
 }
 
+// 飞牛 fnOS 内置应用地址（/app-xxx）直接打开时处于 standalone 模式，无法使用宿主的文件夹选择等能力；
+// 自动包装为 fnOS 的 appview 路由，让应用运行在飞牛宿主页面内。内外网地址均适用。
+function wrapFnosAppUrl(url?: string): string {
+  if (!url)
+    return ''
+  // 仅“是否为飞牛内部应用”选择“是”的卡片才转换
+  if (props.itemInfo?.expandParam?.Normal?.isFnosApp !== true)
+    return url
+  try {
+    const u = new URL(url)
+    // 已经是 appview 地址，避免重复包装
+    if (u.pathname.includes('/appview'))
+      return url
+    const matched = u.pathname.match(/^(.*?)\/app-[^/]+/)
+    const basePath = matched ? (matched[1] || '') : ''
+    return `${u.origin}${basePath}/appview?url=${encodeURIComponent(url)}`
+  }
+  catch {
+    return url
+  }
+}
+
 function openPage(openMethod: number, url: string, title?: string, popupWindow?: Window | null, description?: string) {
   switch (openMethod) {
     case 1:
@@ -134,7 +156,7 @@ async function handleItemClick() {
     ? createPopupWindow(props.itemInfo.title, props.itemInfo.description)
     : null
 
-  const jumpUrl = await getItemUrl(props.itemInfo, panelState.panelConfig.netModeChangeAutoMaxPingMs)
+  const jumpUrl = wrapFnosAppUrl(await getItemUrl(props.itemInfo, panelState.panelConfig.netModeChangeAutoMaxPingMs))
 
   openPage(props.itemInfo.openMethod, jumpUrl, props.itemInfo?.title, popupWindow, props.itemInfo?.description)
 }
@@ -159,7 +181,7 @@ async function handleMousedowClick(event: MouseEvent) {
   // 鼠标中间键点击
   if (event.button === 1 && !props.sortStatus) {
     event.preventDefault()
-    window.open(await getItemUrl(props.itemInfo, panelState.panelConfig.netModeChangeAutoMaxPingMs))
+    window.open(wrapFnosAppUrl(await getItemUrl(props.itemInfo, panelState.panelConfig.netModeChangeAutoMaxPingMs)))
   }
 }
 
@@ -183,15 +205,15 @@ function handleRightMenuSelect(key: string | number) {
     jumpUrl = props.itemInfo.url
   switch (key) {
     case 'newWindows':
-      window.open(jumpUrl)
+      window.open(wrapFnosAppUrl(jumpUrl))
       break
     case 'openWanUrl':
       if (props.itemInfo)
-        openPage(props.itemInfo?.openMethod, props.itemInfo?.url, props.itemInfo?.title)
+        openPage(props.itemInfo?.openMethod, wrapFnosAppUrl(props.itemInfo?.url), props.itemInfo?.title)
       break
     case 'openLanUrl':
       if (props.itemInfo && props.itemInfo.lanUrl)
-        openPage(props.itemInfo?.openMethod, props.itemInfo.lanUrl, props.itemInfo?.title)
+        openPage(props.itemInfo?.openMethod, wrapFnosAppUrl(props.itemInfo.lanUrl), props.itemInfo?.title)
       break
     case 'edit':
       // 这里有个奇怪的问题，如果不使用{...}的方式 父组件的值会同步修改 标记一下

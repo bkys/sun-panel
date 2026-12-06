@@ -67,6 +67,19 @@ const popupHeightPercent = computed({
   },
 })
 
+// 是否为飞牛内部应用：是则打开时自动转换为 /appview?url= 地址
+const isFnosApp = computed({
+  get: () => model.value.expandParam?.Normal?.isFnosApp === true ? 'yes' : 'no',
+  set: (v: string) => {
+    ensurePopupExpand().isFnosApp = v === 'yes'
+  },
+})
+
+const fnosAppOptions = [
+  { label: t('common.no'), value: 'no' },
+  { label: t('common.yes'), value: 'yes' },
+]
+
 const rulesExtends: FormRules = {
   url: [
     {
@@ -198,6 +211,20 @@ watch(
         </span>
       </template>
       <NSelect v-model:value="model.openMethod" :options="options" />
+    </NFormItem>
+
+    <NFormItem v-if="model.openMethod === 4" path="isFnosApp">
+      <template #label>
+        <span class="font-bold">
+          {{ $t('iconItem.isFnosApp') }}
+        </span>
+      </template>
+      <div class="w-full">
+        <NSelect v-model:value="isFnosApp" :options="fnosAppOptions" />
+        <div class="mt-1 text-xs text-gray-400">
+          {{ $t('iconItem.isFnosAppTip') }}
+        </div>
+      </div>
     </NFormItem>
 
     <NGrid v-if="model.openMethod === 4" cols="2" :x-gap="10">

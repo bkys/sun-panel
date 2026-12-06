@@ -408,6 +408,8 @@
     "popupWindowOpen": "Open in popup window",
     "popupWidthPercent": "Width ratio (% of main window)",
     "popupHeightPercent": "Height ratio (% of main window)",
+    "isFnosApp": "Is this a fnOS internal app?",
+    "isFnosAppTip": "When set to Yes, the URL is automatically wrapped with the fnOS appview route.",
     "ordinaryIcon": "Normal icon",
     "preview": "Effect preview (for reference only)",
     "previewTransparentCanvas": "Canvas transparent",
